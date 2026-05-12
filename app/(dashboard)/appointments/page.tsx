@@ -69,7 +69,8 @@ export default async function AppointmentsPage() {
           <div className="grid gap-4">
             {safeAppointments.map((appt) => {
               const date = new Date(appt.date);
-              const isExpired = date < new Date();
+              const agora = new Date();
+              const isExpired = date < agora;
 
               return (
                 <div

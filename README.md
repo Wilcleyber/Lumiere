@@ -9,7 +9,7 @@
 ## 🔗 Live Experience
 O ecossistema Lumière está em operação. Acesse o painel de alta performance:
 
-👉 **[Lumière Online - Dashboard](https://lumiere-ten-vert.vercel.app/login)**
+👉 **[Lumière Online - Dashboard](https://lumiere-ten-vert.vercel.app)**
 
 ---
 
