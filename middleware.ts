@@ -45,14 +45,23 @@ export async function middleware(req: NextRequest) {
   // 3. Verificamos o usuário (Isso refresca o token se necessário)
   const { data: { user } } = await supabase.auth.getUser();
 
-  // DEBUG NO TERMINAL DO LINUX:
-  console.log("Caminho:", req.nextUrl.pathname, "| Usuário:", user?.email || "Deslogado");
+  const pathname = req.nextUrl.pathname;
+  const isAuthPage =
+    pathname.startsWith("/login") || pathname.startsWith("/register");
+  const isProtectedRoute = [
+    "/dashboard",
+    "/appointments",
+    "/clients",
+    "/services",
+    "/finances",
+    "/ai",
+  ].some((route) => pathname.startsWith(route));
 
-  const isAuthPage = req.nextUrl.pathname.startsWith("/login") || req.nextUrl.pathname.startsWith("/register");
-  const isDashboardRoute = req.nextUrl.pathname.startsWith("/dashboard");
+  if (pathname.startsWith("/api/ai") && !user) {
+    return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
 
-  // LÓGICA DE PROTEÇÃO
-  if (isDashboardRoute && !user) {
+  if (isProtectedRoute && !user) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
