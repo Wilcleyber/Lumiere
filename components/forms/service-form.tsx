@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { serviceSchema } from "@/lib/validators/service";
 import { createServiceAction } from "@/lib/actions/services";
 import { z } from "zod";
+import { toast } from "sonner";
 
 type ServiceInput = z.input<typeof serviceSchema>;
 type ServiceOutput = z.output<typeof serviceSchema>;
@@ -24,17 +25,27 @@ export function ServiceForm() {
 
   async function onSubmit(data: ServiceInput) {
     setLoading(true);
-    
-    const formData = new FormData();
-    formData.append("name", data.name);
-    formData.append("description", data.description || "");
-    formData.append("price", String(data.price));
-    formData.append("duration", String(data.duration));
 
-    const res = await createServiceAction(formData);
-    
-    setLoading(false);
-    if (!res?.error) reset();
+    try {
+      const formData = new FormData();
+      formData.append("name", data.name);
+      formData.append("description", data.description || "");
+      formData.append("price", String(data.price));
+      formData.append("duration", String(data.duration));
+
+      const res = await createServiceAction(formData);
+
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        reset();
+        toast.success("Serviço cadastrado!");
+      }
+    } catch {
+      toast.error("Erro inesperado ao salvar.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

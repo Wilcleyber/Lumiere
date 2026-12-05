@@ -8,7 +8,14 @@ export const clientSchema = z.object({
 
   phone: z
     .string()
-    .min(10, "Telefone inválido")
     .optional()
-    .or(z.literal("")),
+    .or(z.literal(""))
+    .refine(
+      (phone) => {
+        if (!phone) return true;
+        const digits = phone.replace(/\D/g, "").length;
+        return digits === 10 || digits === 11;
+      },
+      "Telefone inválido. Use DDD + número."
+    ),
 });

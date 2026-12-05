@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { clientSchema } from "@/lib/validators/client";
 import { z } from "zod";
+import { toast } from "sonner";
 import { createClientAction } from "@/lib/actions/clients";
 
 type FormData = z.infer<typeof clientSchema>;
@@ -25,16 +26,23 @@ export function ClientForm() {
   async function onSubmit(data: FormData) {
     setLoading(true);
 
-    const formData = new FormData();
-    formData.append("name", data.name);
-    formData.append("phone", data.phone || "");
+    try {
+      const formData = new FormData();
+      formData.append("name", data.name);
+      formData.append("phone", data.phone || "");
 
-    const res = await createClientAction(formData);
+      const res = await createClientAction(formData);
 
-    setLoading(false);
-
-    if (!res?.error) {
-      reset();
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        reset();
+        toast.success("Cliente cadastrado!");
+      }
+    } catch {
+      toast.error("Erro inesperado ao salvar.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -45,7 +53,7 @@ export function ClientForm() {
         <input
           {...register("name")}
           placeholder="Nome do cliente"
-          className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-black text-black"
+          className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-slate-400 text-black"
         />
         {errors.name && (
           <p className="text-red-500 text-sm mt-1">
@@ -59,7 +67,7 @@ export function ClientForm() {
         <input
           {...register("phone")}
           placeholder="Telefone (ex: 62999999999)"
-          className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-black text-black"
+          className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-slate-400 text-black"
         />
         {errors.phone && (
           <p className="text-red-500 text-sm mt-1">

@@ -47,6 +47,24 @@ export async function deleteClientAction(id: string) {
 
   if (!user) return { error: "Não autenticado" };
 
+  const { count, error: countError } = await supabase
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .eq("client_id", id)
+    .eq("user_id", user.id)
+    .eq("status", "completed");
+
+  if (countError) {
+    return { error: countError.message };
+  }
+
+  if (count && count > 0) {
+    return {
+      error:
+        "Este cliente tem atendimentos concluídos (histórico financeiro) e não pode ser removido.",
+    };
+  }
+
   const { error } = await supabase
     .from("clients")
     .delete()

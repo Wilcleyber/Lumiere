@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { deleteClientAction } from "@/lib/actions/clients";
 import { ClientForm } from "@/components/forms/client-form";
+import { DeleteButton } from "@/components/ui/delete-button";
 
 export default async function ClientsPage() {
   const supabase = createClient();
@@ -50,50 +51,42 @@ export default async function ClientsPage() {
           </div>
         ) : (
           <div className="grid gap-4">
-            {clients?.map((client) => {
-              // Correção: usamos bind com 'as any' para satisfazer o TS
-              const handleDeleteClient = deleteClientAction.bind(
-                null,
-                client.id
-              ) as any;
-
-              return (
-                <div
-                  key={client.id}
-                  className="group bg-white border border-slate-100 rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between transition-all hover:shadow-2xl hover:border-slate-300"
-                >
-                  <div className="flex items-center gap-6">
-                    <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 font-black text-xl border border-slate-100 group-hover:bg-slate-900 group-hover:text-white group-hover:border-slate-900 transition-all duration-300 shadow-inner">
-                      {client.name.substring(0, 2).toUpperCase()}
-                    </div>
-
-                    <div>
-                      <p className="font-extrabold text-2xl text-slate-900 tracking-tight leading-none mb-2">
-                        {client.name}
-                      </p>
-                      <div className="flex items-center gap-4">
-                        <p className="text-sm text-slate-500 font-bold flex items-center gap-2">
-                          <span className="text-slate-900">📞</span>
-                          {client.phone || "Sem contato cadastrado"}
-                        </p>
-                      </div>
-                    </div>
+            {clients?.map((client) => (
+              <div
+                key={client.id}
+                className="group bg-white border border-slate-100 rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between transition-all hover:shadow-2xl hover:border-slate-300"
+              >
+                <div className="flex items-center gap-6">
+                  <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 font-black text-xl border border-slate-100 group-hover:bg-slate-900 group-hover:text-white group-hover:border-slate-900 transition-all duration-300 shadow-inner">
+                    {client.name.substring(0, 2).toUpperCase()}
                   </div>
 
-                  {/* Ações corrigidas */}
-                  <div className="flex items-center gap-4 mt-6 md:mt-0">
-                    <form action={handleDeleteClient}>
-                      <button
-                        type="submit"
-                        className="text-[10px] font-black tracking-widest uppercase py-3 px-6 rounded-xl border border-slate-100 text-slate-400 hover:text-red-600 hover:bg-red-50 hover:border-red-100 transition-all active:scale-90"
-                      >
-                        Remover Cliente
-                      </button>
-                    </form>
+                  <div>
+                    <p className="font-extrabold text-2xl text-slate-900 tracking-tight leading-none mb-2">
+                      {client.name}
+                    </p>
+                    <div className="flex items-center gap-4">
+                      <p className="text-sm text-slate-500 font-bold flex items-center gap-2">
+                        <span className="text-slate-900">📞</span>
+                        {client.phone || "Sem contato cadastrado"}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Ações corrigidas */}
+                <div className="flex items-center gap-4 mt-6 md:mt-0">
+                  <DeleteButton
+                    action={deleteClientAction}
+                    id={client.id}
+                    label="Remover Cliente"
+                    confirmMessage="Remover este cliente? Os agendamentos pendentes dele também serão removidos."
+                    successMessage="Cliente removido."
+                    className="text-[10px] font-black tracking-widest uppercase py-3 px-6 rounded-xl border border-slate-100 text-slate-400 hover:text-red-600 hover:bg-red-50 hover:border-red-100 transition-all active:scale-90"
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
