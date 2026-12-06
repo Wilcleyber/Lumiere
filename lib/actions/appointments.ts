@@ -3,6 +3,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
+function one<T>(value: T | T[] | null | undefined): T | undefined {
+  return Array.isArray(value) ? value[0] : (value ?? undefined);
+}
+
 // ➕ Criar agendamento
 export async function createAppointmentAction(formData: FormData) {
   const supabase = createClient();
@@ -57,12 +61,14 @@ export async function createAppointmentAction(formData: FormData) {
 
     for (const appointment of nearbyAppointments ?? []) {
       const existingStart = new Date(appointment.date).getTime();
+      const service = one(appointment.services);
+      const client = one(appointment.clients);
       const existingEnd =
-        existingStart + (appointment.services?.duration ?? 0) * 60_000;
+        existingStart + (service?.duration ?? 0) * 60_000;
 
       if (newStart < existingEnd && existingStart < newEnd) {
-        const clientName = appointment.clients?.name ?? "Cliente";
-        const serviceName = appointment.services?.name ?? "Serviço";
+        const clientName = client?.name ?? "Cliente";
+        const serviceName = service?.name ?? "Serviço";
         const timeOptions: Intl.DateTimeFormatOptions = {
           hour: "2-digit",
           minute: "2-digit",
