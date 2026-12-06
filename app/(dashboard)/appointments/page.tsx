@@ -146,6 +146,8 @@ export default async function AppointmentsPage() {
                         args={["canceled"]}
                         icon="✖"
                         className="w-11 h-11 flex items-center justify-center rounded-xl bg-white text-red-500 border border-red-100 hover:bg-red-500 hover:text-white transition-all"
+                        confirmMessage="Cancelar este agendamento?"
+                        successMessage="Agendamento cancelado."
                       />
                     </div>
 
@@ -155,6 +157,8 @@ export default async function AppointmentsPage() {
                       id={appt.id}
                       icon="🗑️"
                       className="w-11 h-11 flex items-center justify-center text-slate-300 hover:text-red-700 hover:bg-red-50 rounded-xl transition-all"
+                      confirmMessage="Excluir este agendamento permanentemente?"
+                      successMessage="Agendamento excluído."
                     />
                   </div>
                 </div>

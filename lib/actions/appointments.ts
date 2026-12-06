@@ -14,6 +14,7 @@ export async function createAppointmentAction(formData: FormData) {
   const service_id = formData.get("service_id") as string;
   const dateInput = formData.get("date") as string;
   const notes = formData.get("notes") as string;
+  const force = formData.get("force");
   const parsedDate = new Date(dateInput);
   if (Number.isNaN(parsedDate.getTime())) return { error: "Data inválida." };
   const dateISO = parsedDate.toISOString();
@@ -29,16 +30,59 @@ export async function createAppointmentAction(formData: FormData) {
     return { error: "Cliente não encontrado." };
   }
 
-  // Buscar o preço atual do serviço para "congelar" no agendamento
+  // Buscar preço e duração atuais do serviço
   const { data: serviceData, error: serviceError } = await supabase
     .from("services")
-    .select("price")
+    .select("price, duration")
     .eq("id", service_id)
     .eq("user_id", user.id)
     .single();
 
   if (serviceError || !serviceData) {
     return { error: "Serviço não encontrado ou removido." };
+  }
+
+  if (force !== "true") {
+    const newStart = parsedDate.getTime();
+    const newEnd = newStart + (serviceData.duration ?? 0) * 60_000;
+    const { data: nearbyAppointments, error: appointmentsError } = await supabase
+      .from("appointments")
+      .select("date, clients(name), services(name, duration)")
+      .eq("user_id", user.id)
+      .eq("status", "pending")
+      .gte("date", new Date(newStart - 24 * 60 * 60 * 1000).toISOString())
+      .lte("date", new Date(newStart + 24 * 60 * 60 * 1000).toISOString());
+
+    if (appointmentsError) return { error: appointmentsError.message };
+
+    for (const appointment of nearbyAppointments ?? []) {
+      const existingStart = new Date(appointment.date).getTime();
+      const existingEnd =
+        existingStart + (appointment.services?.duration ?? 0) * 60_000;
+
+      if (newStart < existingEnd && existingStart < newEnd) {
+        const clientName = appointment.clients?.name ?? "Cliente";
+        const serviceName = appointment.services?.name ?? "Serviço";
+        const timeOptions: Intl.DateTimeFormatOptions = {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "UTC",
+        };
+        const occupiedStart = new Date(existingStart).toLocaleTimeString(
+          "pt-BR",
+          timeOptions
+        );
+        const occupiedEnd = new Date(existingEnd).toLocaleTimeString(
+          "pt-BR",
+          timeOptions
+        );
+
+        return {
+          conflict: true,
+          message: `${clientName} — ${serviceName} ocupa ${occupiedStart} até ${occupiedEnd}.`,
+        };
+      }
+    }
   }
 
   const { error } = await supabase.from("appointments").insert({
@@ -53,7 +97,10 @@ export async function createAppointmentAction(formData: FormData) {
 
   if (error) {
     if (error.code === "23505") {
-      return { error: "Este horário já está ocupado." };
+      return {
+        error:
+          "Já existe um agendamento neste horário exato. Use outro minuto (ex.: 12:05).",
+      };
     }
     return { error: error.message };
   }

@@ -11,20 +11,33 @@ interface Props {
 export function CompleteAppointmentModal({ appointment }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [finalPrice, setFinalPrice] = useState(appointment.services?.price || 0);
+  const [finalPrice, setFinalPrice] = useState(
+    appointment.price_at_time ?? appointment.services?.price ?? 0
+  );
 
   async function handleComplete(formData: FormData) {
+    const price = Number(finalPrice);
+    if (!(price >= 0)) {
+      toast.error("Informe um valor válido.");
+      return;
+    }
+
     setLoading(true);
     const notes = formData.get("notes") as string;
-    
-    const res = await completeAppointmentAction(appointment.id, Number(finalPrice), notes);
-    
-    setLoading(false);
-    if (res.success) {
-      toast.success("Atendimento finalizado e enviado ao financeiro!");
-      setIsOpen(false);
-    } else {
-      toast.error(res.error);
+
+    try {
+      const res = await completeAppointmentAction(appointment.id, price, notes);
+
+      if (res?.success) {
+        toast.success("Atendimento finalizado e enviado ao financeiro!");
+        setIsOpen(false);
+      } else if (res?.error) {
+        toast.error(res.error);
+      }
+    } catch {
+      toast.error("Erro inesperado.");
+    } finally {
+      setLoading(false);
     }
   }
 

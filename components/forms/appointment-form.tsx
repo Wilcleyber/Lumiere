@@ -13,7 +13,7 @@ type AppointmentInput = z.input<typeof appointmentSchema>;
 
 interface AppointmentFormProps {
   clients: { id: string; name: string }[];
-  services: { id: string; name: string; price: number }[];
+  services: { id: string; name: string; price: number; duration?: number }[];
 }
 
 export function AppointmentForm({ clients, services }: AppointmentFormProps) {
@@ -23,6 +23,7 @@ export function AppointmentForm({ clients, services }: AppointmentFormProps) {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<AppointmentInput>({
     resolver: zodResolver(appointmentSchema),
@@ -30,6 +31,10 @@ export function AppointmentForm({ clients, services }: AppointmentFormProps) {
       notes: "",
     },
   });
+  const selectedServiceId = watch("service_id");
+  const selectedService = services.find(
+    (service) => service.id === selectedServiceId
+  );
 
   async function onSubmit(data: AppointmentInput) {
     if (loading) return;
@@ -43,7 +48,13 @@ export function AppointmentForm({ clients, services }: AppointmentFormProps) {
       formData.append("date", data.date);
       formData.append("notes", data.notes || "");
 
-      const res = await createAppointmentAction(formData);
+      let res = await createAppointmentAction(formData);
+
+      if (res?.conflict) {
+        if (!window.confirm(`${res.message}\n\nAgendar mesmo assim?`)) return;
+        formData.append("force", "true");
+        res = await createAppointmentAction(formData);
+      }
 
       if (res?.error) {
         toast.error(res.error);
@@ -106,6 +117,11 @@ export function AppointmentForm({ clients, services }: AppointmentFormProps) {
         {errors.service_id && (
           <p className="text-red-500 text-[10px] mt-2 font-black uppercase ml-1 tracking-wider">
             {errors.service_id.message}
+          </p>
+        )}
+        {selectedService?.duration != null && (
+          <p className="text-slate-400 text-xs mt-2 ml-1">
+            Duração: {selectedService.duration} min
           </p>
         )}
       </div>
