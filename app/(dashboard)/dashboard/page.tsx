@@ -1,26 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
+import {
+  formatDayMonthShort,
+  formatTime,
+  getDayKey,
+  getDayRange,
+} from "@/lib/utils/datetime";
 
 export default async function DashboardPage() {
   const supabase = createClient();
 
   const now = new Date();
-  const todayStart = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    0,
-    0,
-    0
-  ).toISOString();
-
-  const todayEnd = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    23,
-    59,
-    59
-  ).toISOString();
+  const { start: todayStart, end: todayEnd } = getDayRange();
 
   // 📊 TOTAL PENDENTE
   const { count: totalActive } = await supabase
@@ -115,8 +105,8 @@ export default async function DashboardPage() {
           {upcoming && upcoming.length > 0 ? (
             upcoming.map((appt) => {
               const apptDate = new Date(appt.date);
-              const isToday =
-                apptDate.toDateString() === new Date().toDateString();
+              const isToday = getDayKey(apptDate) === getDayKey(new Date());
+              const shortDate = formatDayMonthShort(appt.date);
 
               return (
                 <div
@@ -133,17 +123,11 @@ export default async function DashboardPage() {
                       >
                         {isToday
                           ? "Hoje"
-                          : apptDate.toLocaleDateString("pt-BR", {
-                              day: "2-digit",
-                              month: "short",
-                            })}
+                          : `${shortDate.day} ${shortDate.month}`}
                       </span>
 
                       <span className="text-xl font-black tracking-tighter">
-                        {apptDate.toLocaleTimeString("pt-BR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {formatTime(appt.date)}
                       </span>
                     </div>
 

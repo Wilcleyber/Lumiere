@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { FinanceChart } from "@/components/ui/finance-chart";
 import Link from "next/link";
+import {
+  formatDate,
+  formatDayMonthShort,
+  getDayKey,
+} from "@/lib/utils/datetime";
 
 // 🧠 Função ULTRA-compacta (economia de tokens)
 function sanitizeFinanceData(data: any[]) {
@@ -8,9 +13,7 @@ function sanitizeFinanceData(data: any[]) {
 
   return data.map(item => ({
     v: Number(item.final_price) || 0,
-    d: item.completed_at
-      ? new Date(item.completed_at).toISOString().split("T")[0]
-      : "",
+    d: item.completed_at ? getDayKey(item.completed_at) : "",
     s: (item.services as any)?.name?.substring(0, 15) || "Geral", // s = serviço (máx 15 letras)
   }));
 }
@@ -42,33 +45,21 @@ export default async function FinancesPage() {
   const sanitizedData = sanitizeFinanceData(data);
 
   const todayData = sanitizeFinanceData(
-    data.filter(
-      a =>
-        new Date(a.completed_at!).toDateString() ===
-        new Date().toDateString()
-    )
+    data.filter(a => getDayKey(a.completed_at!) === getDayKey(new Date()))
   );
 
   // 📊 GRÁFICO (7 dias)
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+  const chartData = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.now() - i * 86400000);
+    const key = getDayKey(d);
+    const label = formatDayMonthShort(d);
+    return {
+      date: `${label.day} ${label.month}`,
+      value: data
+        .filter(a => getDayKey(a.completed_at!) === key)
+        .reduce((sum, a) => sum + (Number(a.final_price) || 0), 0),
+    };
   }).reverse();
-
-  const chartData = last7Days.map(dateStr => ({
-    date: dateStr,
-    value:
-      data
-        .filter(
-          a =>
-            new Date(a.completed_at!).toLocaleDateString("pt-BR", {
-              day: "2-digit",
-              month: "short",
-            }) === dateStr
-        )
-        .reduce((sum, a) => sum + (Number(a.final_price) || 0), 0) || 0,
-  }));
 
   // 🧮 MÉTRICAS
   const totalRevenue = data.reduce(
@@ -149,7 +140,7 @@ export default async function FinancesPage() {
                 [...data].reverse().map((item, i) => (
                   <tr key={i} className="border-b">
                     <td className="p-4 text-slate-600">
-                      {new Date(item.completed_at!).toLocaleDateString("pt-BR")}
+                      {formatDate(item.completed_at!)}
                     </td>
                     <td className="p-4 font-semibold text-slate-900">
                       {(item.clients as any)?.name}

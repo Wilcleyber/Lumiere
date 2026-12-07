@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { formatTime, parseLocalInput } from "@/lib/utils/datetime";
 
 function one<T>(value: T | T[] | null | undefined): T | undefined {
   return Array.isArray(value) ? value[0] : (value ?? undefined);
@@ -19,8 +20,8 @@ export async function createAppointmentAction(formData: FormData) {
   const dateInput = formData.get("date") as string;
   const notes = formData.get("notes") as string;
   const force = formData.get("force");
-  const parsedDate = new Date(dateInput);
-  if (Number.isNaN(parsedDate.getTime())) return { error: "Data inválida." };
+  const parsedDate = parseLocalInput(dateInput);
+  if (!parsedDate) return { error: "Data inválida." };
   const dateISO = parsedDate.toISOString();
 
   const { data: clientData, error: clientError } = await supabase
@@ -69,19 +70,8 @@ export async function createAppointmentAction(formData: FormData) {
       if (newStart < existingEnd && existingStart < newEnd) {
         const clientName = client?.name ?? "Cliente";
         const serviceName = service?.name ?? "Serviço";
-        const timeOptions: Intl.DateTimeFormatOptions = {
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone: "UTC",
-        };
-        const occupiedStart = new Date(existingStart).toLocaleTimeString(
-          "pt-BR",
-          timeOptions
-        );
-        const occupiedEnd = new Date(existingEnd).toLocaleTimeString(
-          "pt-BR",
-          timeOptions
-        );
+        const occupiedStart = formatTime(new Date(existingStart));
+        const occupiedEnd = formatTime(new Date(existingEnd));
 
         return {
           conflict: true,

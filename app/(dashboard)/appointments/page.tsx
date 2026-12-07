@@ -6,6 +6,11 @@ import {
 import { AppointmentForm } from "@/components/forms/appointment-form";
 import { CompleteAppointmentModal } from "@/components/modals/complete-appointment-modal";
 import { ActionButton } from "@/components/ui/action-button";
+import {
+  formatTime,
+  getDayOfMonth,
+  getMonthShort,
+} from "@/lib/utils/datetime";
 
 export default async function AppointmentsPage() {
   const supabase = createClient();
@@ -92,10 +97,10 @@ export default async function AppointmentsPage() {
                       }`}
                     >
                       <span className="text-[10px] font-black uppercase">
-                        {date.toLocaleString("pt-BR", { month: "short" })}
+                        {getMonthShort(appt.date)}
                       </span>
                       <span className="text-2xl font-black">
-                        {date.getDate()}
+                        {getDayOfMonth(appt.date)}
                       </span>
                     </div>
 
@@ -115,10 +120,7 @@ export default async function AppointmentsPage() {
                       <div className="flex items-center gap-3 mt-1">
                         <span className="text-xs font-black text-slate-600 bg-slate-100 px-2 py-1 rounded-lg">
                           🕒{" "}
-                          {date.toLocaleTimeString("pt-BR", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          {formatTime(appt.date)}
                         </span>
                         {isExpired && (
                           <span className="text-[10px] font-black text-orange-600 uppercase bg-orange-100 px-2 py-1 rounded-lg">
