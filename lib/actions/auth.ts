@@ -8,10 +8,14 @@ export async function signUp(formData: FormData) {
 
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
+  const clinic_name = formData.get("clinic_name") as string;
 
   const { error } = await supabase.auth.signUp({
     email,
     password,
+    options: {
+      data: { clinic_name },
+    },
   });
 
   if (error) {

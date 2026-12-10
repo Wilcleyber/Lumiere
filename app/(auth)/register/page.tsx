@@ -9,6 +9,7 @@ import { useState } from "react";
 
 // 1. Esquema de Validação (O "Contrato" de segurança)
 const registerSchema = z.object({
+  clinic_name: z.string().trim().min(3, "Informe o nome da clínica").max(60, "Nome muito longo"),
   email: z.string().email("Por favor, insira um e-mail válido"),
   password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres"),
 });
@@ -33,6 +34,7 @@ export default function RegisterPage() {
     setServerError(null);
 
     const formData = new FormData();
+    formData.append("clinic_name", data.clinic_name);
     formData.append("email", data.email);
     formData.append("password", data.password);
 
@@ -72,6 +74,21 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Nome da Clínica</label>
+              <input
+                {...register("clinic_name")}
+                type="text"
+                placeholder="Ex: Estética Bela Vista"
+                className={`w-full border-2 rounded-xl p-3 text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none transition-all ${
+                  errors.clinic_name ? "border-red-300 bg-red-50" : "border-slate-100 focus:border-slate-900"
+                }`}
+              />
+              {errors.clinic_name && (
+                <p className="text-red-500 text-xs font-bold mt-1 ml-1">{errors.clinic_name.message}</p>
+              )}
+            </div>
+
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">E-mail Profissional</label>
               <input

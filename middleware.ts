@@ -55,6 +55,7 @@ export async function middleware(req: NextRequest) {
     "/services",
     "/finances",
     "/ai",
+    "/settings",
   ].some((route) => pathname.startsWith(route));
 
   if (pathname.startsWith("/api/ai") && !user) {
