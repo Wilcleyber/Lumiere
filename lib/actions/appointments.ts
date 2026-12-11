@@ -52,7 +52,7 @@ export async function createAppointmentAction(formData: FormData) {
     const newEnd = newStart + (serviceData.duration ?? 0) * 60_000;
     const { data: nearbyAppointments, error: appointmentsError } = await supabase
       .from("appointments")
-      .select("date, clients(name), services(name, duration)")
+      .select("date, duration_at_time, clients(name), services(name, duration)")
       .eq("user_id", user.id)
       .eq("status", "pending")
       .gte("date", new Date(newStart - 24 * 60 * 60 * 1000).toISOString())
@@ -65,7 +65,11 @@ export async function createAppointmentAction(formData: FormData) {
       const service = one(appointment.services);
       const client = one(appointment.clients);
       const existingEnd =
-        existingStart + (service?.duration ?? 0) * 60_000;
+        existingStart +
+        (typeof appointment.duration_at_time === "number"
+          ? appointment.duration_at_time
+          : service?.duration ?? 0) *
+          60_000;
 
       if (newStart < existingEnd && existingStart < newEnd) {
         const clientName = client?.name ?? "Cliente";
@@ -85,6 +89,7 @@ export async function createAppointmentAction(formData: FormData) {
     client_id,
     service_id,
     price_at_time: serviceData.price, 
+    duration_at_time: serviceData.duration,
     date: dateISO,
     notes,
     user_id: user.id,

@@ -21,11 +21,17 @@ async function findClinic(userId: string) {
   const supabase = createClient();
   const { data } = await supabase
     .from("clinics")
-    .select("id, name, slug")
+    .select("id, name, slug, open_time, close_time, work_days, slot_minutes")
     .eq("user_id", userId)
     .maybeSingle();
 
-  return data;
+  return data
+    ? {
+        ...data,
+        open_time: data.open_time?.slice(0, 5) ?? "",
+        close_time: data.close_time?.slice(0, 5) ?? "",
+      }
+    : null;
 }
 
 function randomSuffix() {
@@ -47,12 +53,16 @@ export async function ensureClinic() {
 
   const { data: existing } = await supabase
     .from("clinics")
-    .select("id, name, slug")
+    .select("id, name, slug, open_time, close_time, work_days, slot_minutes")
     .eq("user_id", user.id)
     .maybeSingle();
 
   if (existing) {
-    return existing;
+    return {
+      ...existing,
+      open_time: existing.open_time?.slice(0, 5) ?? "",
+      close_time: existing.close_time?.slice(0, 5) ?? "",
+    };
   }
 
   const metadataName =
@@ -68,11 +78,15 @@ export async function ensureClinic() {
     const { data, error } = await supabase
       .from("clinics")
       .insert({ user_id: user.id, name, slug: candidateSlug })
-      .select("id, name, slug")
+      .select("id, name, slug, open_time, close_time, work_days, slot_minutes")
       .single();
 
     if (!error && data) {
-      return data;
+      return {
+        ...data,
+        open_time: data.open_time?.slice(0, 5) ?? "",
+        close_time: data.close_time?.slice(0, 5) ?? "",
+      };
     }
 
     if (error?.code !== "23505") {
@@ -123,4 +137,60 @@ export async function updateClinicAction(formData: FormData) {
 
   revalidatePath("/", "layout");
   return { success: true, slug };
+}
+
+export async function updateClinicHoursAction(formData: FormData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "Usuário não autenticado." };
+  }
+
+  const open_time = String(formData.get("open_time") ?? "");
+  const close_time = String(formData.get("close_time") ?? "");
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+  if (!timePattern.test(open_time)) {
+    return { error: "Informe um horário de abertura válido no formato HH:MM." };
+  }
+
+  if (!timePattern.test(close_time)) {
+    return { error: "Informe um horário de fechamento válido no formato HH:MM." };
+  }
+
+  if (close_time <= open_time) {
+    return { error: "O fechamento deve ser depois da abertura." };
+  }
+
+  const slot_minutes = Number(formData.get("slot_minutes"));
+  if (![15, 30, 60].includes(slot_minutes)) {
+    return { error: "O intervalo entre horários deve ser 15, 30 ou 60 minutos." };
+  }
+
+  const rawWorkDays = formData.getAll("work_days");
+  if (rawWorkDays.length === 0) {
+    return { error: "Selecione pelo menos um dia de funcionamento." };
+  }
+
+  const work_days = rawWorkDays.map((day) =>
+    typeof day === "string" && /^\d+$/.test(day) ? Number(day) : Number.NaN
+  );
+  if (work_days.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) {
+    return { error: "Cada dia de funcionamento deve estar entre domingo (0) e sábado (6)." };
+  }
+
+  const { error } = await supabase
+    .from("clinics")
+    .update({ open_time, close_time, slot_minutes, work_days })
+    .eq("user_id", user.id);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/settings");
+  return { success: true };
 }
