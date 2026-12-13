@@ -1,164 +1,247 @@
 import { createClient } from "@/lib/supabase/server";
 import { FinanceChart } from "@/components/ui/finance-chart";
-import Link from "next/link";
+import { DateRangeFilter } from "@/components/ui/date-range-filter";
 import {
   formatDate,
   formatDayMonthShort,
   getDayKey,
+  getDayRange,
 } from "@/lib/utils/datetime";
 
-// 🧠 Função ULTRA-compacta (economia de tokens)
-function sanitizeFinanceData(data: any[]) {
-  if (!data) return [];
+type SearchParams = {
+  range?: string;
+  from?: string;
+  to?: string;
+};
 
-  return data.map(item => ({
-    v: Number(item.final_price) || 0,
-    d: item.completed_at ? getDayKey(item.completed_at) : "",
-    s: (item.services as any)?.name?.substring(0, 15) || "Geral", // s = serviço (máx 15 letras)
-  }));
+function isValidDayKey(value?: string) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-export default async function FinancesPage() {
+function shiftDay(dayKey: string, amount: number) {
+  const date = new Date(`${dayKey}T12:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + amount);
+  return date.toISOString().slice(0, 10);
+}
+
+function toISO(value: Date | string) {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function getPeriod(params: SearchParams) {
+  const today = getDayKey(new Date());
+  let range = params.range;
+  let from = today;
+  let to = today;
+
+  if (range === "today") {
+    // Keep the current day.
+  } else if (range === "7d") {
+    from = shiftDay(today, -6);
+  } else if (range === "month") {
+    from = `${today.slice(0, 7)}-01`;
+  } else if (
+    range === "custom" &&
+    isValidDayKey(params.from) &&
+    isValidDayKey(params.to) &&
+    params.from! <= params.to! &&
+    (Date.parse(`${params.to}T00:00:00.000Z`) -
+      Date.parse(`${params.from}T00:00:00.000Z`)) /
+      86400000 +
+      1 <=
+      31
+  ) {
+    from = params.from!;
+    to = params.to!;
+  } else {
+    range = "30d";
+    from = shiftDay(today, -29);
+  }
+
+  if (range === "today") {
+    from = today;
+    to = today;
+  } else if (range === "7d") {
+    to = today;
+  } else if (range === "30d") {
+    to = today;
+  } else if (range === "month") {
+    to = today;
+  }
+
+  const firstDay = getDayRange(new Date(`${from}T12:00:00-03:00`));
+  const lastDay = getDayRange(new Date(`${to}T12:00:00-03:00`));
+  const dayKeys: string[] = [];
+  for (let day = from; day <= to; day = shiftDay(day, 1)) {
+    dayKeys.push(day);
+  }
+
+  return {
+    range: range || "30d",
+    from: range === "custom" ? from : undefined,
+    to: range === "custom" ? to : undefined,
+    startISO: toISO(firstDay.start),
+    endISO: toISO(lastDay.end),
+    dayKeys,
+  };
+}
+
+const currency = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+export default async function FinancesPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const period = getPeriod(searchParams);
   const supabase = createClient();
 
-  const now = new Date();
-  const thirtyDaysAgoDate = new Date();
-  thirtyDaysAgoDate.setDate(now.getDate() - 30);
-  const thirtyDaysAgo = thirtyDaysAgoDate.toISOString();
-
-  // 💰 BUSCA
   const { data: completedAppts } = await supabase
     .from("appointments")
-    .select(`
-      final_price, 
-      completed_at, 
-      services ( name ), 
-      clients ( name )
-    `)
+    .select(
+      "final_price, price_at_time, completion_notes, completed_at, services(name), clients(name)"
+    )
     .eq("status", "completed")
-    .gte("completed_at", thirtyDaysAgo)
+    .gte("completed_at", period.startISO)
+    .lte("completed_at", period.endISO)
     .order("completed_at", { ascending: true });
 
   const data = completedAppts || [];
+  const revenueByDay = new Map<string, number>();
+  for (const dayKey of period.dayKeys) revenueByDay.set(dayKey, 0);
 
-  // 🧠 IA (dados enriquecidos com serviço)
-  const sanitizedData = sanitizeFinanceData(data);
+  for (const item of data) {
+    if (!item.completed_at) continue;
+    const dayKey = getDayKey(item.completed_at);
+    revenueByDay.set(
+      dayKey,
+      (revenueByDay.get(dayKey) || 0) + Number(item.final_price || 0)
+    );
+  }
 
-  const todayData = sanitizeFinanceData(
-    data.filter(a => getDayKey(a.completed_at!) === getDayKey(new Date()))
-  );
-
-  // 📊 GRÁFICO (7 dias)
-  const chartData = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() - i * 86400000);
-    const key = getDayKey(d);
-    const label = formatDayMonthShort(d);
+  const chartData = period.dayKeys.map((dayKey) => {
+    const label = formatDayMonthShort(new Date(`${dayKey}T12:00:00-03:00`));
     return {
       date: `${label.day} ${label.month}`,
-      value: data
-        .filter(a => getDayKey(a.completed_at!) === key)
-        .reduce((sum, a) => sum + (Number(a.final_price) || 0), 0),
+      value: revenueByDay.get(dayKey) || 0,
     };
-  }).reverse();
+  });
 
-  // 🧮 MÉTRICAS
   const totalRevenue = data.reduce(
-    (acc, curr) => acc + (Number(curr.final_price) || 0),
+    (total, item) => total + Number(item.final_price || 0),
     0
   );
-
   const totalServices = data.length;
-
-  const ticketAverage =
-    totalServices > 0 ? totalRevenue / totalServices : 0;
+  const ticketAverage = totalServices ? totalRevenue / totalServices : 0;
+  const totalDiscounts = data.reduce((total, item) => {
+    if (item.price_at_time === null) return total;
+    return total + Math.max(Number(item.price_at_time) - Number(item.final_price || 0), 0);
+  }, 0);
 
   return (
     <div className="space-y-10">
-      {/* HEADER */}
       <div className="border-b border-slate-200 pb-6">
         <h1 className="text-4xl font-black text-slate-900">Financeiro</h1>
-        <p className="text-slate-500 italic">
-          Inteligência de faturamento (30 dias)
-        </p>
+        <p className="text-slate-600 italic">Resumo do período selecionado</p>
       </div>
 
-      {/* 🤖 IA */}
-      <div className="flex gap-4">
-        <Link
-          href={`/ai?mode=7days&data=${encodeURIComponent(JSON.stringify(sanitizedData))}`}
-          className="flex-1 p-6 rounded-[2rem] bg-emerald-500/10 border border-emerald-500/20 hover:scale-[1.02] transition-all group"
-        >
-          <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">IA Insight</p>
-          <h3 className="text-slate-900 font-bold text-lg">Análise Semanal →</h3>
-        </Link>
+      <DateRangeFilter
+        current={{
+          range: period.range,
+          from: period.from,
+          to: period.to,
+        }}
+      />
 
-        <Link
-          href={`/ai?mode=today&data=${encodeURIComponent(JSON.stringify(todayData))}`}
-          className="flex-1 p-6 rounded-[2rem] bg-slate-900 text-white hover:scale-[1.02] transition-all"
-        >
-          <p className="text-[10px] font-black opacity-50 uppercase tracking-widest">IA Insight</p>
-          <h3 className="font-bold text-lg">O que rolou hoje? →</h3>
-        </Link>
-      </div>
-
-      {/* 📊 GRÁFICO */}
       <FinanceChart data={chartData} />
 
-      {/* 📦 CARDS */}
-      <div className="grid md:grid-cols-3 gap-6">
-        <div className="p-8 rounded-[2rem] bg-slate-900 text-white shadow-xl">
-          <p className="text-[10px] font-black opacity-40 uppercase tracking-widest">Faturamento</p>
-          <p className="text-4xl font-black text-emerald-400 tracking-tighter mt-1">
-            {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(totalRevenue)}
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-[2rem] bg-slate-900 p-8 text-white shadow-xl">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">
+            Faturamento
+          </p>
+          <p className="mt-1 text-4xl font-black tracking-tighter text-emerald-400">
+            {currency.format(totalRevenue)}
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-white border">
-          <p className="text-xs text-slate-500">Ticket Médio</p>
-          <p className="text-3xl font-black">
-            {new Intl.NumberFormat("pt-BR", {
-              style: "currency",
-              currency: "BRL",
-            }).format(ticketAverage)}
+        <div className="rounded-2xl border bg-white p-6">
+          <p className="text-xs text-slate-600">Ticket Médio</p>
+          <p className="text-3xl font-black text-slate-900">
+            {currency.format(ticketAverage)}
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-white border">
-          <p className="text-xs text-slate-500">Serviços</p>
-          <p className="text-3xl font-black">{totalServices}</p>
+        <div className="rounded-2xl border bg-white p-6">
+          <p className="text-xs text-slate-600">Serviços</p>
+          <p className="text-3xl font-black text-slate-900">{totalServices}</p>
+        </div>
+
+        <div className="rounded-2xl border bg-white p-6">
+          <p className="text-xs text-slate-600">Descontos concedidos</p>
+          <p className="text-3xl font-black text-slate-900">
+            {currency.format(totalDiscounts)}
+          </p>
         </div>
       </div>
 
-      {/* 📄 TABELA */}
       <section>
-        <h2 className="text-xl font-black mb-4">Extrato</h2>
-
-        <div className="bg-white rounded-2xl border overflow-hidden">
+        <h2 className="mb-4 text-xl font-black text-slate-900">Extrato</h2>
+        <div className="overflow-x-auto rounded-2xl border bg-white">
           <table className="w-full text-sm">
+            <thead className="text-xs uppercase text-slate-600">
+              <tr className="border-b">
+                <th className="p-4 text-left font-semibold">Data</th>
+                <th className="p-4 text-left font-semibold">Cliente</th>
+                <th className="p-4 text-left font-semibold">Serviço</th>
+                <th className="p-4 text-left font-semibold">Observação</th>
+                <th className="p-4 text-right font-semibold">Valor</th>
+              </tr>
+            </thead>
             <tbody>
               {data.length ? (
-                [...data].reverse().map((item, i) => (
-                  <tr key={i} className="border-b">
-                    <td className="p-4 text-slate-600">
-                      {formatDate(item.completed_at!)}
-                    </td>
-                    <td className="p-4 font-semibold text-slate-900">
-                      {(item.clients as any)?.name}
-                    </td>
-                    <td className="p-4 text-slate-600 italic">
-                      {(item.services as any)?.name}
-                    </td>
-                    <td className="p-4 text-right font-bold text-emerald-600">
-                      {new Intl.NumberFormat("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      }).format(item.final_price || 0)}
-                    </td>
-                  </tr>
-                ))
+                [...data].reverse().map((item, index) => {
+                  const note = item.completion_notes?.trim() || "";
+                  const finalPrice = Number(item.final_price || 0);
+                  const originalPrice =
+                    item.price_at_time === null ? null : Number(item.price_at_time);
+
+                  return (
+                    <tr key={`${item.completed_at}-${index}`} className="border-b">
+                      <td className="p-4 text-slate-600">
+                        {item.completed_at ? formatDate(item.completed_at) : "—"}
+                      </td>
+                      <td className="p-4 font-semibold text-slate-900">
+                        {item.clients?.name || "—"}
+                      </td>
+                      <td className="p-4 text-slate-600">
+                        {item.services?.name || "—"}
+                      </td>
+                      <td
+                        className="max-w-[220px] truncate p-4 text-slate-600"
+                        title={note || undefined}
+                      >
+                        {note || "—"}
+                      </td>
+                      <td className="p-4 text-right font-bold text-emerald-700">
+                        {currency.format(finalPrice)}
+                        {originalPrice !== null && originalPrice > finalPrice && (
+                          <span className="block text-xs font-normal text-slate-600">
+                            de {currency.format(originalPrice)}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-slate-400">
+                  <td colSpan={5} className="p-8 text-center text-slate-500">
                     Nenhum faturamento
                   </td>
                 </tr>

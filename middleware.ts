@@ -54,13 +54,8 @@ export async function middleware(req: NextRequest) {
     "/clients",
     "/services",
     "/finances",
-    "/ai",
     "/settings",
   ].some((route) => pathname.startsWith(route));
-
-  if (pathname.startsWith("/api/ai") && !user) {
-    return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
-  }
 
   if (isProtectedRoute && !user) {
     return NextResponse.redirect(new URL("/login", req.url));
