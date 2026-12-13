@@ -8,6 +8,10 @@ import {
   getDayRange,
 } from "@/lib/utils/datetime";
 
+function one<T>(value: T | T[] | null | undefined): T | undefined {
+  return Array.isArray(value) ? value[0] : (value ?? undefined);
+}
+
 type SearchParams = {
   range?: string;
   from?: string;
@@ -217,10 +221,10 @@ export default async function FinancesPage({
                         {item.completed_at ? formatDate(item.completed_at) : "—"}
                       </td>
                       <td className="p-4 font-semibold text-slate-900">
-                        {item.clients?.name || "—"}
+                        {one(item.clients)?.name || "—"}
                       </td>
                       <td className="p-4 text-slate-600">
-                        {item.services?.name || "—"}
+                        {one(item.services)?.name || "—"}
                       </td>
                       <td
                         className="max-w-[220px] truncate p-4 text-slate-600"

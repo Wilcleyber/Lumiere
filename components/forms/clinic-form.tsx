@@ -15,6 +15,16 @@ export default function ClinicForm({
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const normalizedSlug = slug.trim().toLowerCase();
+    if (
+      normalizedSlug !== clinic.slug.trim().toLowerCase() &&
+      !window.confirm(
+        "Alterar o endereço invalida o link antigo. Links já enviados aos seus clientes deixarão de funcionar. Deseja continuar?"
+      )
+    ) {
+      return;
+    }
+
     setLoading(true);
 
     const formData = new FormData();
