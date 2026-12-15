@@ -91,6 +91,9 @@ export default function ClinicHoursForm({ clinic }: ClinicHoursFormProps) {
           <option value={30}>30 minutos</option>
           <option value={60}>60 minutos</option>
         </select>
+        <p className="text-xs text-slate-600">
+          Define de quanto em quanto tempo a Luna oferece horários de início (ex.: 30 min → 09:00, 09:30, 10:00). A duração de cada atendimento é definida em Serviços.
+        </p>
       </label>
 
       <button

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import Link from "next/link";
 import {
   formatDayMonthShort,
   formatTime,
@@ -8,6 +9,10 @@ import {
 
 export default async function DashboardPage() {
   const supabase = createClient();
+
+  const { count: servicesCount } = await supabase
+    .from("services")
+    .select("*", { count: "exact", head: true });
 
   const now = new Date();
   const { start: todayStart, end: todayEnd } = getDayRange();
@@ -70,6 +75,34 @@ export default async function DashboardPage() {
           </p>
         </div>
       </div>
+
+      {(servicesCount ?? 0) === 0 && (
+        <section className="p-8 rounded-[2.5rem] bg-white border-2 border-slate-100 shadow-xl">
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+            Primeiros passos
+          </h2>
+          <p className="text-slate-500 font-medium mt-2">
+            Sua clínica está quase pronta. Siga estes passos para a Luna começar a atender.
+          </p>
+          <ol className="mt-6 space-y-3">
+            <li>
+              <Link href="/services" className="font-bold text-slate-900 hover:underline">
+                1. Cadastre seus serviços
+              </Link>
+            </li>
+            <li>
+              <Link href="/settings" className="font-bold text-slate-900 hover:underline">
+                2. Ajuste seu horário de atendimento
+              </Link>
+            </li>
+            <li>
+              <Link href="/settings" className="font-bold text-slate-900 hover:underline">
+                3. Compartilhe o link da Luna com seus clientes
+              </Link>
+            </li>
+          </ol>
+        </section>
+      )}
 
       {/* CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

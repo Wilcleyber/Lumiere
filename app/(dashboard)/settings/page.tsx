@@ -43,6 +43,9 @@ export default async function SettingsPage() {
         ) : (
           <p className="font-mono text-lg text-slate-900 mb-2">/c/{clinic.slug}</p>
         )}
+        <p className="text-xs text-slate-600">
+          Mudanças em serviços, horários e nome levam até 5 minutos para aparecer na Luna.
+        </p>
         <p className="text-sm text-slate-500">
           Este endereço será usado pela Luna para atender a sua clínica.
         </p>
