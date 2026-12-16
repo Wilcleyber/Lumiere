@@ -4,7 +4,7 @@ import { ServiceForm } from "@/components/forms/service-form";
 import { DeleteButton } from "@/components/ui/delete-button";
 
 export default async function ServicesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // Buscamos os serviços do dono logado
   const { data: services } = await supabase

@@ -100,10 +100,11 @@ const currency = new Intl.NumberFormat("pt-BR", {
 export default async function FinancesPage({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
-  const period = getPeriod(searchParams);
-  const supabase = createClient();
+  const sp = await searchParams;
+  const period = getPeriod(sp);
+  const supabase = await createClient();
 
   const { data: completedAppts } = await supabase
     .from("appointments")

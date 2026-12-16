@@ -8,7 +8,7 @@ import {
 } from "@/lib/utils/datetime";
 
 export default async function DashboardPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { count: servicesCount } = await supabase
     .from("services")

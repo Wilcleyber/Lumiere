@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 // ➕ Criar cliente
 export async function createClientAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -39,7 +39,7 @@ export async function createClientAction(formData: FormData) {
 
 // ❌ Deletar cliente
 export async function deleteClientAction(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const {
     data: { user },

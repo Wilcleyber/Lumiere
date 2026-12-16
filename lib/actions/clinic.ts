@@ -18,7 +18,7 @@ function slugify(text: string) {
 }
 
 async function findClinic(userId: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("clinics")
     .select("id, name, slug, open_time, close_time, work_days, slot_minutes")
@@ -42,7 +42,7 @@ function randomSuffix() {
 }
 
 export async function ensureClinic() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -103,7 +103,7 @@ export async function ensureClinic() {
 }
 
 export async function updateClinicAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -140,7 +140,7 @@ export async function updateClinicAction(formData: FormData) {
 }
 
 export async function updateClinicHoursAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

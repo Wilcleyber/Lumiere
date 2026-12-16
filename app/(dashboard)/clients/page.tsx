@@ -4,7 +4,7 @@ import { ClientForm } from "@/components/forms/client-form";
 import { DeleteButton } from "@/components/ui/delete-button";
 
 export default async function ClientsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: clients } = await supabase
     .from("clients")

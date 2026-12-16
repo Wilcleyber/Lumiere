@@ -10,7 +10,7 @@ function one<T>(value: T | T[] | null | undefined): T | undefined {
 
 // ➕ Criar agendamento
 export async function createAppointmentAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Não autenticado" };
@@ -118,7 +118,7 @@ export async function completeAppointmentAction(
   final_price: number,
   completion_notes: string
 ) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Não autenticado" };
@@ -148,7 +148,7 @@ export async function completeAppointmentAction(
 
 // ❌ Deletar agendamento
 export async function deleteAppointmentAction(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) return { error: "Não autenticado" };
@@ -169,7 +169,7 @@ export async function deleteAppointmentAction(id: string) {
 
 // 🔄 Atualizar status (Geral)
 export async function updateAppointmentStatus(id: string, status: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Não autenticado" };

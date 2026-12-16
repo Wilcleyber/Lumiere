@@ -13,7 +13,7 @@ import {
 } from "@/lib/utils/datetime";
 
 export default async function AppointmentsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: appointments } = await supabase
     .from("appointments")
