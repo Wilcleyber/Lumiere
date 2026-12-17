@@ -54,12 +54,17 @@ export function FinanceChart({ data = [] }: FinanceChartProps) {
               boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
               fontSize: '12px'
             }}
+            labelStyle={{ color: "#0f172a", fontWeight: 600 }}
+            itemStyle={{ color: "#334155" }}
             formatter={(value) =>
-  new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(Number(value || 0))
-}
+              [
+                new Intl.NumberFormat("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                }).format(Number(value || 0)),
+                "Receita",
+              ]
+            }
           />
           <Bar 
             dataKey="value" 
