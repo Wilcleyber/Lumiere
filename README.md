@@ -1,74 +1,37 @@
-# 💡 Lumière | Intelligence & Elite Management
+# Lumière
 
-**A inteligência que transforma dados brutos em decisões estratégicas e agendamentos em lucro.**
+Dashboard de gestão para clínicas de estética. O Lumière integra com o bot de agendamento Luna, mantido em repositório separado, usando o mesmo projeto Supabase.
 
-![Lumière Demo](./media/Lumière.gif)
+## Funcionalidades
 
----
+- Login por clínica.
+- Cadastro e gestão de clientes.
+- Cadastro de serviços com duração.
+- Agendamentos com alerta de sobreposição de horários.
+- Conclusão de agendamentos com valor recebido e observação.
+- Financeiro com filtro por período e registro de descontos.
+- Configurações da clínica: nome, endereço do link da Luna e horário de funcionamento.
 
-## 🔗 Live Experience
-O ecossistema Lumière está em operação. Acesse o painel de alta performance:
+## Stack
 
-👉 **[Lumière Online - Dashboard](https://lumiere-ten-vert.vercel.app)**
+- Next.js 16.5 e React 19
+- Supabase (Auth e Postgres com RLS)
+- Tailwind CSS 4
+- Zod e react-hook-form
+- Recharts e Sonner
 
----
+## Rodando localmente
 
-## 💎 O Ecossistema
-O Lumière evoluiu de um simples gestor para um ecossistema **AI-First**. Projetado para o mercado de estética de alto padrão, o sistema utiliza o estado da arte em inteligência artificial para remover a carga cognitiva do gestor, automatizando desde a triagem financeira até a análise de padrões de consumo.
+1. Copie `.env.example` para `.env.local` e preencha as variáveis do Supabase e do bot.
+2. Instale as dependências: `npm install`.
+3. Inicie o servidor: `npm run dev`.
 
-## 🔄 Fluxograma do Sistema
-[Cliente/Visitante] --> [Login Profissional]
-      |                        |
-      V                        V
-[Cadastro de Clientes] <--> [Painel de Agendamentos] <--> [Gestão de Serviços]
-      |                        |                           (Preço & Tempo)
-      |                        V
-      +------> [Módulo Financeiro] <------+
-                      |
-              [Lumière AI (Gemini)]
-                      |
-            (Insights de Faturamento e Estratégia)
+Scripts disponíveis: `npm run lint`, `npm run typecheck` e `npm run build`.
 
-### 🧠 Arquitetura de Inteligência (Lumière Brain)
+## Segurança e horários
 
-O Lumière opera através de uma Refinaria de Contexto (Context Sanitization) proprietária. Antes de qualquer interação com o Gemini 2.0 Flash, os dados brutos do Supabase são filtrados e estruturados em um formato ultracompacto. Isso resulta em:
+O acesso aos dados é protegido por políticas RLS por `user_id`, e as rotas do dashboard exigem login. O cadastro público está desativado. Os horários são gravados em UTC e exibidos no fuso `America/Sao_Paulo`.
 
-    Eficiência Radical: Redução de 80% no consumo de tokens, focando apenas no que é vital para a decisão.
+## Manutenção
 
-    Segurança: Anonimização de PII (Personally Identifiable Information) antes da análise externa.
-
-    Análise Multidimensional: Insights precisos sobre mix de produtos, sazonalidade e ticket médio em menos de 2 segundos.
-
-    Privacy-First: O sistema utiliza a técnica de anonimização de dados antes do processamento pela IA, garantindo que informações sensíveis dos clientes nunca saiam do ambiente seguro do Supabase.
-
-### 🛠️ Stack Tecnológica de Elite
-
-| Tecnologia | Função |
-| :--- | :--- |
-| **Next.js 15** | Framework Fullstack (App Router & Server Actions) |
-| **Gemini 2.0 Flash** | Cérebro Analítico para Insights Financeiros e de Agenda |
-| **Supabase** | Infraestrutura de Banco de Dados e Auth em Tempo Real |
-| **Tailwind CSS** | Design System Proprietário (Slate-900 Luxury Edition) |
-| **TypeScript** | Robustez e Segurança em toda a regra de negócio |
-| **Zod** | Validação de dados e integridade do banco |
-
----
-
-## 🎯 Funcionalidades de Alto Nível
-
-### 📊 IA Financial Advisor
-No módulo financeiro, um botão de "Consultoria Instantânea" dispara uma análise dos últimos 7 dias. A IA identifica quais serviços estão sustentando o faturamento e sugere ações de marketing baseadas nos horários ociosos.
-
-### 📅 Gestão de Fluxo Dinâmico
-Visualização em tempo real da produtividade com indicadores de status inteligentes e detecção automática de conflitos de agenda.
-
-### 👥 CRM Simplificado
-Diretório de clientes com histórico de procedimentos e integração total com o cérebro da IA para identificação de perfis de consumo.
-
----
-
-## 🚀 Próximos Passos: Lumière Agent
-Estamos em fase de implementação do **Lumière Agent**, um Chatbot de atendimento via WhatsApp/Web que utiliza **Llama-3 via Groq** para realizar agendamentos automáticos, consultando disponibilidade em milissegundos através do Vercel AI SDK.
-
----
-*Desenvolvido com foco em performance e experiência do usuário (UX).*
+O Next.js publica correções de segurança mensalmente. Mantenha a dependência na linha 16.5.x e execute `npm audit` mensalmente.
